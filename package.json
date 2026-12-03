@@ -1,0 +1,13 @@
+{
+  "name": "sf",
+  "version": "1.0.0",
+  "author": "Salman Ansari",
+  "license": "ISC",
+  "scripts": {
+    "dev:api": "npm run dev -w @sf/api",
+    "dev:web": "npm run dev -w @sf/web"
+  },
+  "workspaces": [
+    "apps/*"
+  ]
+}
