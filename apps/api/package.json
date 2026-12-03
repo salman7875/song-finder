@@ -5,7 +5,8 @@
   "private": true,
   "scripts": {
     "start": "node src/index.js",
-    "dev": "nodemon src/index.js",
+    "dev": "npx tsx --watch src/index.js",
+    "build": "tsc",
     "contract:emit": "prisma contract emit"
   },
   "type": "module",
