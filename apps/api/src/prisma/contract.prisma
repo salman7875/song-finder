@@ -20,5 +20,5 @@ model SongHash {
   anchorTime Int
 
   createdAt  DateTime @default(now())
-  updatedAt  DateTime @onUpdate(now())
+  updatedAt  DateTime @onCreate(now()) @onUpdate(now())
 }

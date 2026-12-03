@@ -1,0 +1,217 @@
+[
+  {
+    "id": "schema.public",
+    "label": "Create schema \"public\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres"
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "Create schema \"public\"",
+        "sql": "CREATE SCHEMA IF NOT EXISTS \"public\"",
+        "params": []
+      }
+    ],
+    "postcheck": []
+  },
+  {
+    "id": "table.Song",
+    "label": "Create table \"Song\"",
+    "summary": "Creates table \"Song\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "Song"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"Song\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Song\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"Song\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"Song\"",
+        "sql": "CREATE TABLE \"public\".\"Song\" (\n  \"createdAt\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  \"singerName\" text,\n  \"songName\" text NOT NULL,\n  \"thumbnail\" text,\n  \"updatedAt\" timestamptz(3) NOT NULL,\n  \"videoUrl\" text,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"Song\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"Song\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"Song\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.SongHash",
+    "label": "Create table \"SongHash\"",
+    "summary": "Creates table \"SongHash\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "SongHash"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"SongHash\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"SongHash\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"SongHash\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"SongHash\"",
+        "sql": "CREATE TABLE \"public\".\"SongHash\" (\n  \"anchorTime\" int4 NOT NULL,\n  \"createdAt\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  \"songId\" int4 NOT NULL,\n  \"song_hash\" text NOT NULL,\n  \"updatedAt\" timestamptz(3) NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"SongHash\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"SongHash\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"SongHash\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "index.SongHash.SongHash_songId_idx_f4553cd5",
+    "label": "Create index \"SongHash_songId_idx_f4553cd5\" on \"SongHash\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "SongHash_songId_idx_f4553cd5",
+        "table": "SongHash"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"SongHash_songId_idx_f4553cd5\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"SongHash_songId_idx_f4553cd5\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"SongHash_songId_idx_f4553cd5\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"SongHash_songId_idx_f4553cd5\"",
+        "sql": "CREATE INDEX \"SongHash_songId_idx_f4553cd5\" ON \"public\".\"SongHash\" (\"songId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"SongHash_songId_idx_f4553cd5\" exists on \"SongHash\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"SongHash_songId_idx_f4553cd5\"",
+          "i",
+          "I",
+          "\"public\".\"SongHash\"",
+          "btree",
+          "[\"songId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.SongHash.SongHash_songId_fkey",
+    "label": "Add foreign key \"SongHash_songId_fkey\" on \"SongHash\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "SongHash_songId_fkey",
+        "table": "SongHash"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"SongHash_songId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "SongHash_songId_fkey",
+          "public",
+          "\"public\".\"SongHash\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"SongHash_songId_fkey\" on \"SongHash\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"SongHash_songId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"SongHash\"\nADD CONSTRAINT \"SongHash_songId_fkey\"\nFOREIGN KEY (\"songId\")\nREFERENCES \"public\".\"Song\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"SongHash_songId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "SongHash_songId_fkey",
+          "public",
+          "\"public\".\"SongHash\"",
+          "f",
+          "[\"songId\"]",
+          "\"public\".\"Song\"",
+          "[\"id\"]",
+          "a",
+          "a"
+        ]
+      }
+    ]
+  }
+]
