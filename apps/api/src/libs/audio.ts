@@ -4,7 +4,13 @@ import { PassThrough } from "stream";
 import Loopback from "loopback-capture";
 import ffmpeg from "fluent-ffmpeg";
 
-const createClipProcessor = () => {
+type ClipResponse = {
+  stop: () => void;
+  promise: Promise<ClipResult>;
+};
+type ClipResult = { filename: string; outputPath: string };
+
+const createClipProcessor = (): ClipResponse => {
   const tmpFile = `${Date.now()}-${Math.floor(Math.random() * 1e6)}.wav`;
   const outputDir = path.resolve("./processed");
   fs.mkdirSync(outputDir, { recursive: true });
@@ -35,7 +41,7 @@ const createClipProcessor = () => {
     stopCapture();
   };
 
-  const promise = new Promise((resolve, reject) => {
+  const promise: Promise<ClipResult> = new Promise((resolve, reject) => {
     const settleResolve = () => {
       if (settled) return;
       settled = true;
@@ -43,7 +49,7 @@ const createClipProcessor = () => {
       resolve({ filename: tmpFile, outputPath });
     };
 
-    const settleReject = (err) => {
+    const settleReject = (err: unknown) => {
       if (settled) return;
       settled = true;
       process.removeListener("SIGINT", handleSigint);

@@ -1,7 +1,7 @@
 import fs from "fs";
 import readline from "readline";
 
-const { createClipProcessor } = require("../../libs/audio.js");
+import { createClipProcessor } from "../../libs/audio.js";
 import {
   getFft,
   findPeaks,
@@ -11,8 +11,11 @@ import { chunkWav } from "../../utils/wav-file.js";
 
 const STORE_PATH = "./store/data.ndjson";
 
-const retrieveSongs = async (filePath = STORE_PATH) => {
-  const records = {};
+type ConstellationT = Record<string, { songName: string; anchorTime: number }[]>
+
+const retrieveSongs = async (filePath: string = STORE_PATH) => {
+  const records: ConstellationT =
+    {};
 
   const fileStream = fs.createReadStream(filePath);
   const rl = readline.createInterface({
@@ -29,8 +32,12 @@ const retrieveSongs = async (filePath = STORE_PATH) => {
           records[hash] = [];
         }
         records[hash].push({ songName, anchorTime });
-      } catch (error) {
-        console.log(`Failed to parse line: ${error.message}`);
+      } catch (error: unknown) {
+        if (error instanceof Error) {
+          console.log(`Failed to parse line: ${error.message}`);
+        } else {
+          console.log(`Failed to parse line: ${error}`);
+        }
       }
     }
   }
@@ -41,7 +48,6 @@ const retrieveSongs = async (filePath = STORE_PATH) => {
     clip.stop();
   }, 20_000);
   const { filename } = await clip.promise;
-  console.log(filename);
   const { sampleRate, chunks } = chunkWav(`./processed/${filename}`);
   const { spectogram } = getFft(chunks, sampleRate);
   const peaks = findPeaks(spectogram);

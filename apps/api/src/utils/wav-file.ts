@@ -1,13 +1,19 @@
 import fs from "fs";
 import nodeWav from "node-wav";
 import ffmpeg from "fluent-ffmpeg";
+// @ts-ignore
 import windowing from "fft-windowing";
 
 const CHUNK_SIZE = 1024;
 const overlap = Math.floor(CHUNK_SIZE / 4);
 const step = CHUNK_SIZE - overlap;
 
-const convertMp3ToWav = async (audioPath, outDir = "./processed/dmtd.wav") => {
+type ChunkWavResponse = { chunks: number[][]; sampleRate: number };
+
+const convertMp3ToWav = async (
+  audioPath: string,
+  outDir: string,
+): Promise<unknown> => {
   return new Promise((resolve, reject) => {
     ffmpeg(audioPath)
       .audioCodec("pcm_s16le")
@@ -20,11 +26,11 @@ const convertMp3ToWav = async (audioPath, outDir = "./processed/dmtd.wav") => {
   });
 };
 
-const chunkWav = (wavFilePath) => {
-  const buffer = fs.readFileSync(wavFilePath);
+const chunkWav = (filePath: string): ChunkWavResponse => {
+  const buffer = fs.readFileSync(filePath);
   const { sampleRate, channelData } = nodeWav.decode(buffer);
 
-  const samples = channelData[0];
+  const samples = channelData[0] ?? new Float32Array(0);
   const chunks = [];
 
   for (let i = 0; i < samples.length; i += step) {

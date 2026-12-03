@@ -1,11 +1,36 @@
+// @ts-ignore
 import shortTimeFT from "stft";
 import crypto from "crypto";
 
-const getFft = (chunks, sampleRate) => {
-  const FRAME_SIZE = 1024;
-  const spectogram = [];
+type FftResponse = {
+  spectogram: Float32Array<ArrayBuffer>[];
+  sampleRate: number;
+};
 
-  function onFreq(re, im) {
+type PeakOptions = {
+  timeRadius?: number;
+  freqRadius?: number;
+  minMagnitude?: number;
+  bands?: [number, number][];
+};
+
+type PeakT = { timeIndex: number; freqBin: number | undefined; magnitude: any };
+
+type ConstellationOption = {
+  fanOut?: number;
+  minDelta?: number;
+  maxDelta?: number;
+};
+type ConstellationT = Record<
+  string,
+  { songName: string; anchorTime: number }[]
+>;
+
+const getFft = (chunks: number[][], sampleRate: number): FftResponse => {
+  const FRAME_SIZE = 1024;
+  const spectogram: Float32Array<ArrayBuffer>[] = [];
+
+  function onFreq(re: any[], im: any[]) {
     const magnitude = new Float32Array(Math.floor(re.length / 2));
     for (let i = 0; i < Math.floor(re.length / 2); i++) {
       magnitude[i] = Math.hypot(re[i], im[i]);
@@ -25,7 +50,10 @@ const getFft = (chunks, sampleRate) => {
   return { spectogram, sampleRate };
 };
 
-const findPeaks = (spectogram, options = {}) => {
+const findPeaks = (
+  spectogram: Float32Array<ArrayBuffer>[],
+  options: PeakOptions = {},
+): PeakT[] => {
   const {
     timeRadius = 1,
     freqRadius = 1,
@@ -40,17 +68,17 @@ const findPeaks = (spectogram, options = {}) => {
     ],
   } = options;
 
-  const peaks = [];
+  const peaks: PeakT[] = [];
   const numFrames = spectogram.length;
 
   for (let t = 0; t < numFrames; t++) {
-    const currentFrame = spectogram[t];
+    const currentFrame = spectogram[t] as Float32Array<ArrayBuffer>;
 
     for (const [bandStart, bandEnd] of bands) {
       let bestPeak = null;
 
       for (let f = bandStart; f < Math.min(bandEnd, currentFrame.length); f++) {
-        const val = currentFrame[f];
+        const val = currentFrame[f] as number;
         if (val < minMagnitude) continue;
 
         let isLocalMax = true;
@@ -60,14 +88,14 @@ const findPeaks = (spectogram, options = {}) => {
           dt <= Math.min(numFrames - 1, t + timeRadius);
           dt++
         ) {
-          const neighbourFrame = spectogram[dt];
+          const neighbourFrame = spectogram[dt] as Float32Array<ArrayBuffer>;
           for (
             let df = Math.max(0, f - freqRadius);
             df <= Math.min(neighbourFrame.length - 1, f + freqRadius);
             df++
           ) {
             if (dt === t && df === f) continue;
-            if (neighbourFrame[df] >= val) {
+            if ((neighbourFrame[df] as number) >= val) {
               isLocalMax = false;
               break;
             }
@@ -87,14 +115,19 @@ const findPeaks = (spectogram, options = {}) => {
   }
 
   return peaks;
-}
+};
 
-const constellationMap = (peaks, songName = "dmtd", options = {}) => {
+const constellationMap = (
+  peaks: PeakT[],
+  songName: string = "dmtd",
+  options: ConstellationOption = {},
+): ConstellationT => {
   const { fanOut = 3, minDelta = 1, maxDelta = 40 } = options;
-  const index = {};
+  const index: ConstellationT = {};
 
   for (let i = 0; i < peaks.length; i++) {
-    const anchor = peaks[i];
+    const anchor = peaks[i] as PeakT;
+
     const t1 = anchor.timeIndex;
     const f1 = anchor.freqBin;
     let pairs = 0;
@@ -102,7 +135,11 @@ const constellationMap = (peaks, songName = "dmtd", options = {}) => {
     for (let j = i + 1; j < peaks.length; j++) {
       if (pairs >= fanOut) break;
 
-      const target = peaks[j];
+      const target = peaks[j] as {
+        timeIndex: number;
+        freqBin: number | undefined;
+        magnitude: any;
+      };
       const t2 = target.timeIndex;
       const delta = t2 - t1;
 
@@ -123,6 +160,6 @@ const constellationMap = (peaks, songName = "dmtd", options = {}) => {
   }
 
   return index;
-}
+};
 
 export { getFft, findPeaks, constellationMap };
