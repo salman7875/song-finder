@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 
 type MatchResult = {
@@ -27,13 +28,19 @@ export default function Home() {
 
   return (
     <main className="min-h-screen w-full bg-white text-neutral-900">
+      <header className="w-full border-b border-neutral-200 px-6 py-4 flex items-center justify-between">
+        <Link href={"/"} className="text-sm font-semibold tracking-tight uppercase">Song Finder</Link>
+        <Link href={"/upload"} className="text-xs font-mono text-neutral-500">
+          Upload Songs
+        </Link>
+      </header>
       <div className="w-full min-h-screen grid grid-cols-1 md:grid-cols-12">
         <section className="md:col-span-8 px-8 py-10 md:px-12 md:py-12 md:border-r md:border-neutral-200 flex flex-col justify-between gap-10">
           <div className="space-y-8">
             <header className="border-b border-neutral-200 pb-6 flex flex-wrap items-end justify-between gap-4">
               <div>
                 <h1 className="text-3xl font-semibold tracking-tight text-neutral-900">
-                  Song Finder
+                  
                 </h1>
                 <p className="mt-1.5 text-sm text-neutral-600">
                   Play music on your system and press the "Listen" button to identify the song. The app will listen for atleast 10 seconds and then display the match if found.
@@ -71,7 +78,12 @@ export default function Home() {
                 </div> */}
             </div>
 
-            {match && (
+            
+          </div>
+        </section>
+
+        <aside className="md:col-span-4 px-8 py-10 md:px-10 md:py-12 border-t md:border-t-0 border-neutral-200">
+          {match && (
               <div className="border-t border-neutral-200 pt-6 space-y-1.5">
                 <p className="text-xs uppercase tracking-wider text-neutral-500">
                   Match Found ({match.confidence}%)
@@ -80,11 +92,6 @@ export default function Home() {
                 <p className="text-sm text-neutral-700">{match.artist}</p>
               </div>
             )}
-          </div>
-        </section>
-
-        <aside className="md:col-span-4 px-8 py-10 md:px-10 md:py-12 border-t md:border-t-0 border-neutral-200">
-          <p className="text-sm text-neutral-400">Placeholder</p>
         </aside>
       </div>
     </main>
