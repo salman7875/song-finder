@@ -43,6 +43,8 @@ const chunkWav = (filePath: string): ChunkWavResponse => {
     chunks.push(windowed);
   }
 
+  fs.unlinkSync(filePath)
+
   return { chunks, sampleRate };
 };
 
