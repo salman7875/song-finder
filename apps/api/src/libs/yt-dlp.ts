@@ -30,7 +30,6 @@ const downloadMedia = async (url: string) => {
     .type("mp3")
     .quality("720p")
     .setOutputTemplate(outputTemplate)
-    .on("progress", (p) => console.log(p.percentage_str))
     .on("error", (e) => console.log(e));
     return {result, fileName}
 };
