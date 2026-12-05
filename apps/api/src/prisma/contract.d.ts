@@ -18,7 +18,7 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'82158f6d69eb3dd2fd94916d1dfd30f1296925a321d0a79eb4bdfd1224cb86ad'>;
+  StorageHashBase<'03dfc2da2db718e44f987df8c556760aaba4e5b2ba1fdc06b8f78186c3436324'>;
 export type ExecutionHash =
   ExecutionHashBase<'886b6532f33383ec0b60089b686ec6c248ed251e8d118e332a3a56304fca044c'>;
 export type ProfileHash =
@@ -307,9 +307,7 @@ export namespace Models {
   export type public_Song = {
     createdAt: FieldOutputTypes['public']['Song']['createdAt'];
     id: FieldOutputTypes['public']['Song']['id'];
-    singerName: FieldOutputTypes['public']['Song']['singerName'];
     songName: FieldOutputTypes['public']['Song']['songName'];
-    thumbnail: FieldOutputTypes['public']['Song']['thumbnail'];
     updatedAt: FieldOutputTypes['public']['Song']['updatedAt'];
     videoUrl: FieldOutputTypes['public']['Song']['videoUrl'];
     songHashes: public_SongHash[];
@@ -372,22 +370,10 @@ type ContractBase = Omit<
                   };
                   readonly many: false;
                 };
-                readonly singerName: {
-                  readonly dataType: 'pg/text';
-                  readonly codecId: 'pg/text@1';
-                  readonly nullable: true;
-                  readonly many: false;
-                };
                 readonly songName: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
                   readonly nullable: false;
-                  readonly many: false;
-                };
-                readonly thumbnail: {
-                  readonly dataType: 'pg/text';
-                  readonly codecId: 'pg/text@1';
-                  readonly nullable: true;
                   readonly many: false;
                 };
                 readonly updatedAt: {
@@ -512,16 +498,8 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
               };
-              readonly singerName: {
-                readonly nullable: true;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
-              };
               readonly songName: {
                 readonly nullable: false;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
-              };
-              readonly thumbnail: {
-                readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
               readonly updatedAt: {
@@ -556,9 +534,7 @@ type ContractBase = Omit<
               readonly fields: {
                 readonly createdAt: { readonly column: 'createdAt' };
                 readonly id: { readonly column: 'id' };
-                readonly singerName: { readonly column: 'singerName' };
                 readonly songName: { readonly column: 'songName' };
-                readonly thumbnail: { readonly column: 'thumbnail' };
                 readonly updatedAt: { readonly column: 'updatedAt' };
                 readonly videoUrl: { readonly column: 'videoUrl' };
               };

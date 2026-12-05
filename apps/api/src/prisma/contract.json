@@ -36,22 +36,8 @@
                   "kind": "scalar"
                 }
               },
-              "singerName": {
-                "nullable": true,
-                "type": {
-                  "codecId": "pg/text@1",
-                  "kind": "scalar"
-                }
-              },
               "songName": {
                 "nullable": false,
-                "type": {
-                  "codecId": "pg/text@1",
-                  "kind": "scalar"
-                }
-              },
-              "thumbnail": {
-                "nullable": true,
                 "type": {
                   "codecId": "pg/text@1",
                   "kind": "scalar"
@@ -100,14 +86,8 @@
                 "id": {
                   "column": "id"
                 },
-                "singerName": {
-                  "column": "singerName"
-                },
                 "songName": {
                   "column": "songName"
-                },
-                "thumbnail": {
-                  "column": "thumbnail"
                 },
                 "updatedAt": {
                   "column": "updatedAt"
@@ -246,20 +226,10 @@
                   },
                   "nullable": false
                 },
-                "singerName": {
-                  "codecId": "pg/text@1",
-                  "dataType": "pg/text",
-                  "nullable": true
-                },
                 "songName": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
                   "nullable": false
-                },
-                "thumbnail": {
-                  "codecId": "pg/text@1",
-                  "dataType": "pg/text",
-                  "nullable": true
                 },
                 "updatedAt": {
                   "codecId": "pg/timestamptz-date@1",
@@ -375,7 +345,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "82158f6d69eb3dd2fd94916d1dfd30f1296925a321d0a79eb4bdfd1224cb86ad"
+    "storageHash": "03dfc2da2db718e44f987df8c556760aaba4e5b2ba1fdc06b8f78186c3436324"
   },
   "execution": {
     "executionHash": "886b6532f33383ec0b60089b686ec6c248ed251e8d118e332a3a56304fca044c",

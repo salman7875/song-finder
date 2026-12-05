@@ -3,8 +3,6 @@
 model Song {
   id         Int        @id @default(autoincrement())
   songName   String
-  singerName String?
-  thumbnail  String?
   videoUrl   String?
   songHashes SongHash[]
 

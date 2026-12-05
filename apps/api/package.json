@@ -37,6 +37,7 @@
     "node-wav": "^0.0.2",
     "pg": "^8.23.1",
     "stft": "^0.0.0",
-    "temporal-polyfill": "^1.0.9"
+    "temporal-polyfill": "^1.0.9",
+    "ytdlp-nodejs": "^3.4.5"
   }
 }

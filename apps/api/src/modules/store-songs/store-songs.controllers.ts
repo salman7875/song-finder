@@ -1,6 +1,10 @@
 import type { Request, Response } from "express";
 import { generateSignedUrl } from "../../libs/signed-url.js";
 import { createObjectCommand, getObjectCommand } from "../../libs/object.js";
+import { ytdlpService } from "../../libs/yt-dlp.js";
+import { chunkWav, convertMp3ToWav } from "../../utils/wav-file.js";
+import path from "path";
+import { constellationMap, findPeaks, getFft } from "../../utils/calculate-peaks.js";
 
 const getUploadUrl = async (req: Request, res: Response) => {
   try {
@@ -35,17 +39,21 @@ const getUploadUrl = async (req: Request, res: Response) => {
 
 const uploadSong = async (req: Request, res: Response) => {
   try {
-    const { key, filename } = req.body;
-    const cmd = await getObjectCommand({ bucketName: "my-bucket", key });
-    const signedUrl = await generateSignedUrl(cmd);
-    res
-      .status(200)
-      .json({
-        success: true,
-        message: "Signed Url generated!",
-        data: { url: signedUrl },
-      });
+    const { url } = req.body;
+    let {result, fileName} = await ytdlpService.downloadMedia(url)
+    fileName = fileName.replace(".%(ext)s", ".mp3")
+    const mp3Path = path.resolve(import.meta.dirname, `../../../assets/${fileName}`)
+    fileName = fileName.replace(".mp3", ".wav")
+    const wavPath = path.resolve(import.meta.dirname, `../../../processed/${fileName}`)
+    
+    await convertMp3ToWav(mp3Path, wavPath)
+    const {chunks, sampleRate} = chunkWav(wavPath)
+    const {spectogram} = getFft(chunks, sampleRate)
+    const peaks = findPeaks(spectogram)
+    const indexes = constellationMap(peaks, `${result.info[0]?.title ?? "testing"}`)
+    res.status(200).json({ success: true, data: indexes })
   } catch (err) {
+    console.log(err)
     res.status(500).json({
       success: false,
       error: err,
