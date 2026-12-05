@@ -45,7 +45,7 @@
     "execute": [
       {
         "description": "create table \"Song\"",
-        "sql": "CREATE TABLE \"public\".\"Song\" (\n  \"createdAt\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  \"singerName\" text,\n  \"songName\" text NOT NULL,\n  \"thumbnail\" text,\n  \"updatedAt\" timestamptz(3) NOT NULL,\n  \"videoUrl\" text,\n  PRIMARY KEY (\"id\")\n)",
+        "sql": "CREATE TABLE \"public\".\"Song\" (\n  \"createdAt\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  \"songName\" text NOT NULL,\n  \"updatedAt\" timestamptz(3) NOT NULL,\n  \"videoUrl\" text,\n  PRIMARY KEY (\"id\")\n)",
         "params": []
       }
     ],

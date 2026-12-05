@@ -1,6 +1,6 @@
 #!/usr/bin/env -S node
-import type { Contract as End } from '../../snapshots/82158f6d69eb3dd2fd94916d1dfd30f1296925a321d0a79eb4bdfd1224cb86ad/contract';
-import endContract from '../../snapshots/82158f6d69eb3dd2fd94916d1dfd30f1296925a321d0a79eb4bdfd1224cb86ad/contract.json' with { type: 'json' };
+import type { Contract as End } from '../../snapshots/03dfc2da2db718e44f987df8c556760aaba4e5b2ba1fdc06b8f78186c3436324/contract';
+import endContract from '../../snapshots/03dfc2da2db718e44f987df8c556760aaba4e5b2ba1fdc06b8f78186c3436324/contract.json' with { type: 'json' };
 import { Migration, MigrationCLI, col, fn, primaryKey, sql } from '@prisma/orm-postgres/migration';
 
 export default class M extends Migration<never, End> {
@@ -19,9 +19,7 @@ export default class M extends Migration<never, End> {
             codecRef: { codecId: 'pg/timestamptz-date@1', typeParams: { precision: 3 } },
           }),
           col('id', 'SERIAL', { notNull: true, codecRef: { codecId: 'pg/int4@1' } }),
-          col('singerName', 'text', { codecRef: { codecId: 'pg/text@1' } }),
           col('songName', 'text', { notNull: true, codecRef: { codecId: 'pg/text@1' } }),
-          col('thumbnail', 'text', { codecRef: { codecId: 'pg/text@1' } }),
           col('updatedAt', 'timestamptz(3)', {
             notNull: true,
             codecRef: { codecId: 'pg/timestamptz-date@1', typeParams: { precision: 3 } },
