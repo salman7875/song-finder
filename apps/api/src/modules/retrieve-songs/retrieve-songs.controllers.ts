@@ -10,7 +10,6 @@ import { db } from "../../prisma/db.js";
 import type { ClipAnchor, SongHashMatch } from "./retrieve-songs.types.js";
 import { retrieveSongService } from "./retrieve-songs.services.js";
 
-
 const retrieveSongs = async (req: Request, res: Response) => {
   let outputPath: string | undefined;
 
@@ -47,8 +46,12 @@ const retrieveSongs = async (req: Request, res: Response) => {
       sh.songHash.in(clipHashes),
     ).all();
 
-    const rankedSongs = retrieveSongService.rankSongsByOffset(clipIndex, matching);
-    const finalSongs = await retrieveSongService.attachSongMetadata(rankedSongs);
+    const rankedSongs = retrieveSongService.rankSongsByOffset(
+      clipIndex,
+      matching,
+    );
+    const finalSongs =
+      await retrieveSongService.attachSongMetadata(rankedSongs);
 
     return res.status(200).json({
       success: true,
@@ -64,4 +67,13 @@ const retrieveSongs = async (req: Request, res: Response) => {
   }
 };
 
-export const retrieveSongController = { retrieveSongs };
+const getSongList = async (req: Request, res: Response) => {
+  try {
+    const songs = await db.orm.public.Song.select("id", "songName").all();
+    res.status(200).json({ success: true, data: songs });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error });
+  }
+};
+
+export const retrieveSongController = { retrieveSongs, getSongList };
