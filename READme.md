@@ -34,6 +34,44 @@ flowchart TD
     SignalProcessing --> Fingerprinting
 ```
 
+## Querying Matching Song Pipeline
+```mermaid
+flowchart TD
+    subgraph Capture["1. Audio Capture and Preprocessing"]
+        C1["Client Audio (15s)"] --> C2["Downsize and Save .wav"]
+        C2 --> C3["Chunk 50% Overlap + Hamming Window"]
+    end
+
+    subgraph Fingerprint["2. Spectrogram and Fingerprinting"]
+        F1["Generate Spectrograms"] --> F2["Detect Local Peaks"]
+        F2 --> F3["Select Anchor and 3-5 Target Peaks (Target Freq > Anchor Freq)"]
+        F3 --> F4["Compute Hashes: Hash(AnchorFreq, TargetFreq, DeltaTime)"]
+    end
+
+    subgraph Storage["3. Constellation and Storage Query"]
+        S1["User Constellation Map: Hash -> AnchorTime"]
+        S2[("Persistent Storage")]
+        S3["Fetch Matches: SongID, HashKey, AnchorTime"]
+        S4["Group Records by SongID"]
+    end
+
+    subgraph Match["4. Alignment and Scoring"]
+        M1["Time Offset Calculation: User Time vs Storage Time"]
+        M2["Score Aggregation and Sort Descending"]
+        M3["Return Best Matching Songs"]
+    end
+
+    Capture --> Fingerprint
+    F4 --> S1
+    S1 --> S2
+    S2 --> S3
+    S3 --> S4
+    S1 --> M1
+    S4 --> M1
+    M1 --> M2
+    M2 --> M3
+```
+
 ## Requirement to run this project
 docker, nodejs
 
