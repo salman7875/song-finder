@@ -1,100 +1,111 @@
-import fs from "fs";
-import readline from "readline";
+import { db } from "../../prisma/db.js";
+import type {
+  ClipAnchor,
+  EnrichedSongScore,
+  SongHashMatch,
+  SongMeta,
+  SongScore,
+} from "./retrieve-songs.types.js";
 
-import { createClipProcessor } from "../../libs/audio.js";
-import {
-  getFft,
-  findPeaks,
-  constellationMap,
-} from "../../utils/calculate-peaks.js";
-import { chunkWav } from "../../utils/wav-file.js";
+const OFFSET_BUCKET_SECONDS = 0.05;
 
-const STORE_PATH = "./store/data.ndjson";
-
-type ConstellationT = Record<string, { songName: string; anchorTime: number }[]>
-
-const retrieveSongs = async (filePath: string = STORE_PATH) => {
-  const records: ConstellationT =
-    {};
-
-  const fileStream = fs.createReadStream(filePath);
-  const rl = readline.createInterface({
-    input: fileStream,
-    crlfDelay: Infinity,
-  });
-
-  for await (const line of rl) {
-    const trimmed = line.trim();
-    if (trimmed) {
-      try {
-        const { hash, songName, anchorTime } = JSON.parse(trimmed);
-        if (!records[hash]) {
-          records[hash] = [];
-        }
-        records[hash].push({ songName, anchorTime });
-      } catch (error: unknown) {
-        if (error instanceof Error) {
-          console.log(`Failed to parse line: ${error.message}`);
-        } else {
-          console.log(`Failed to parse line: ${error}`);
-        }
-      }
-    }
-  }
-
-  const clip = createClipProcessor();
-  const timer = setTimeout(() => {
-    console.log("Time limit reached, stopping");
-    clip.stop();
-  }, 20_000);
-  const { filename } = await clip.promise;
-  const { sampleRate, chunks } = chunkWav(`./processed/${filename}`);
-  const { spectogram } = getFft(chunks, sampleRate);
-  const peaks = findPeaks(spectogram);
-  const anchorConstellationMap = constellationMap(peaks, "dmtd");
-  const songOffsetVotes = new Map();
-
-  for (const [hash, clipEntries] of Object.entries(anchorConstellationMap)) {
-    const indexEntries = records[hash];
-    if (!indexEntries) continue;
-
-    const clipList = Array.isArray(clipEntries) ? clipEntries : [clipEntries];
-
-    for (const clipEntry of clipList) {
-      const clipTime = clipEntry.anchorTime;
-
-      for (const songEntry of indexEntries) {
-        const rawOffset = songEntry.anchorTime - clipTime;
-
-        if (!songOffsetVotes.has(songEntry.songName)) {
-          songOffsetVotes.set(songEntry.songName, new Map());
-        }
-
-        const offSetMap = songOffsetVotes.get(songEntry.songName);
-        for (let d = -1; d <= 1; d++) {
-          const bucket = rawOffset + d;
-          offSetMap.set(bucket, (offSetMap.get(bucket) || 0) + 1);
-        }
-      }
-    }
-  }
-
-  const results = [];
-  for (const [songName, offSetMap] of songOffsetVotes.entries()) {
-    let bestOffSet = null;
-    let maxVotes = 0;
-
-    for (const [offset, count] of offSetMap.entries()) {
-      if (count > maxVotes) {
-        maxVotes = count;
-        bestOffSet = offset;
-      }
-    }
-    results.push({ songName, bestOffSet, votes: maxVotes });
-  }
-
-  console.log(results.sort((a, b) => b.votes - a.votes));
-  return results.sort((a, b) => b.votes - a.votes);
+const bucketOffset = (offset: number): number => {
+  return Math.round(offset / OFFSET_BUCKET_SECONDS) * OFFSET_BUCKET_SECONDS;
 };
 
-export { retrieveSongs };
+const rankSongsByOffset = (
+  clipIndex: Record<string, ClipAnchor[]>,
+  matches: SongHashMatch[],
+): SongScore[] => {
+  const matchesByHash = new Map<string, SongHashMatch[]>();
+  for (const m of matches) {
+    const list = matchesByHash.get(m.songHash) ?? [];
+    list.push(m);
+    matchesByHash.set(m.songHash, list);
+  }
+
+  const offsetHistogram = new Map<number, Map<number, number>>();
+  const totalMatchesBySong = new Map<number, number>();
+
+  for (const [hash, clipOccurrences] of Object.entries(clipIndex)) {
+    const dbMatches = matchesByHash.get(hash);
+    if (!dbMatches?.length) continue;
+
+    for (const clip of clipOccurrences) {
+      for (const dbMatch of dbMatches) {
+        const rawOffset = dbMatch.anchorTime - clip.anchorTime;
+        const bin = bucketOffset(rawOffset);
+
+        let songBins = offsetHistogram.get(dbMatch.songId);
+        if (!songBins) {
+          songBins = new Map<number, number>();
+          offsetHistogram.set(dbMatch.songId, songBins);
+        }
+        songBins.set(bin, (songBins.get(bin) ?? 0) + 1);
+        totalMatchesBySong.set(
+          dbMatch.songId,
+          (totalMatchesBySong.get(dbMatch.songId) ?? 0) + 1,
+        );
+      }
+    }
+  }
+
+  const ranked: SongScore[] = [];
+  for (const [songId, bins] of offsetHistogram.entries()) {
+    let bestOffset = 0;
+    let alignedCount = 0;
+
+    for (const [bin, count] of bins.entries()) {
+      if (count > alignedCount) {
+        alignedCount = count;
+        bestOffset = bin;
+      }
+    }
+
+    ranked.push({
+      songId,
+      bestOffset,
+      alignedCount,
+      totalMatches: totalMatchesBySong.get(songId) ?? alignedCount,
+    });
+  }
+
+  ranked.sort(
+    (a, b) =>
+      b.alignedCount - a.alignedCount || b.totalMatches - a.totalMatches,
+  );
+
+  return ranked;
+};
+
+const attachSongMetadata = async (
+  rankedSongs: SongScore[],
+): Promise<EnrichedSongScore[]> => {
+  if (rankedSongs.length === 0) {
+    return [];
+  }
+
+  const songIds = rankedSongs.map((rs) => rs.songId);
+  const songMetaRows = await db.orm.public.Song.where((s) =>
+    s.id.in(songIds),
+  ).all();
+
+  const songMetaMap = new Map<number, SongMeta>();
+  for (const sm of songMetaRows) {
+    songMetaMap.set(sm.id, {
+      name: sm.songName,
+      url: sm.videoUrl ?? "",
+    });
+  }
+
+  return rankedSongs.map((rs) => ({
+    ...rs,
+    meta: songMetaMap.get(rs.songId) ?? null,
+  }));
+};
+
+export const retrieveSongService = {
+  bucketOffset,
+  rankSongsByOffset,
+  attachSongMetadata,
+};
