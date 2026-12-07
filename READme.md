@@ -72,11 +72,30 @@ flowchart TD
     M2 --> M3
 ```
 
-## Requirement to run this project
-docker, nodejs
+## Prerequisites
 
-## To run this
+* **Docker** (with Docker Compose)
+* **Node.js**
+
+## Local Setup & Run
+
+Start the database and local cloud services:
+
+```bash
+docker compose up
 ```
-npm run dev:api  // For running server
-npm run dev:web  // For running client
+
+Start the server and client in separate terminals:
+
+```bash
+npm run dev:api
+npm run dev:web
+```
+
+## Stop Services
+
+Stop the database and local cloud containers:
+
+```bash
+docker compose down
 ```
