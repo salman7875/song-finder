@@ -3,14 +3,86 @@
 import Link from "next/link";
 import React, { useState } from "react";
 
+type StatusState = "idle" | "loading" | "success" | "error";
+
+interface FeedbackState {
+  status: StatusState;
+  message: string;
+  trackTitle?: string;
+}
+
+const API_BASE_URL =
+  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+
 const UploadPage = () => {
   const [url, setUrl] = useState("");
-  const [isLoading, setIsLoading] = useState(false);
+  const [feedback, setFeedback] = useState<FeedbackState>({
+    status: "idle",
+    message: "",
+  });
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const isLoading = feedback.status === "loading";
+
+  const resetFeedbackIfActive = () => {
+    if (feedback.status !== "idle") {
+      setFeedback({ status: "idle", message: "" });
+    }
+  };
+
+  const handleUrlChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setUrl(e.target.value);
+    resetFeedbackIfActive();
+  };
+
+  const handleClearUrl = () => {
+    setUrl("");
+    resetFeedbackIfActive();
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!url.trim()) return;
-    setIsLoading(true);
+    const trimmedUrl = url.trim();
+    if (!trimmedUrl || isLoading) return;
+
+    setFeedback({ status: "loading", message: "" });
+
+    try {
+      const response = await fetch(`${API_BASE_URL}/store`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url: trimmedUrl }),
+      });
+
+      let data: { success?: boolean; message?: string; title?: string } | null =
+        null;
+      try {
+        data = await response.json();
+      } catch {
+        data = null;
+      }
+
+      if (!response.ok || !data?.success) {
+        throw new Error(
+          data?.message ??
+            `Upload failed (${response.status}). Check the link and try again.`
+        );
+      }
+
+      setUrl("");
+      setFeedback({
+        status: "success",
+        message:
+          data.message ??
+          "Audio extracted, fingerprinted, and added to your library.",
+        trackTitle: data.title,
+      });
+    } catch (error) {
+      const message =
+        error instanceof Error
+          ? error.message
+          : "Something went wrong while uploading.";
+      setFeedback({ status: "error", message });
+    }
   };
 
   return (
@@ -48,7 +120,7 @@ const UploadPage = () => {
         </div>
 
         <div className="bg-white rounded-2xl border border-neutral-200/90 p-6 sm:p-8 shadow-xs">
-          <form onSubmit={handleSubmit} className="space-y-5">
+          <form onSubmit={handleSubmit} className="space-y-5" noValidate>
             <div>
               <label
                 htmlFor="url"
@@ -83,15 +155,23 @@ const UploadPage = () => {
                     required
                     disabled={isLoading}
                     value={url}
-                    onChange={(e) => setUrl(e.target.value)}
+                    onChange={handleUrlChange}
                     placeholder="https://www.youtube.com/watch?v=..."
-                    className="w-full pl-10 pr-9 py-3 text-sm bg-neutral-50/70 text-neutral-900 placeholder:text-neutral-400 border border-neutral-200 rounded-xl focus:bg-white focus:outline-none focus:border-neutral-900 focus:ring-2 focus:ring-neutral-900/10 disabled:opacity-60 transition-all"
+                    aria-invalid={feedback.status === "error"}
+                    aria-describedby={
+                      feedback.status !== "idle" ? "upload-feedback" : undefined
+                    }
+                    className={`w-full pl-10 pr-9 py-3 text-sm bg-neutral-50/70 text-neutral-900 placeholder:text-neutral-400 border rounded-xl focus:bg-white focus:outline-none focus:ring-2 disabled:opacity-60 transition-all ${
+                      feedback.status === "error"
+                        ? "border-red-300 focus:border-red-600 focus:ring-red-600/10"
+                        : "border-neutral-200 focus:border-neutral-900 focus:ring-neutral-900/10"
+                    }`}
                   />
 
                   {url && !isLoading && (
                     <button
                       type="button"
-                      onClick={() => setUrl("")}
+                      onClick={handleClearUrl}
                       aria-label="Clear URL"
                       className="absolute inset-y-0 right-0 pr-3 flex items-center text-neutral-400 hover:text-neutral-700 cursor-pointer"
                     >
@@ -146,6 +226,69 @@ const UploadPage = () => {
               </div>
             </div>
 
+            {feedback.status === "success" && (
+              <div
+                id="upload-feedback"
+                role="status"
+                aria-live="polite"
+                className="rounded-xl border border-emerald-200 bg-emerald-50/80 p-4 text-emerald-950 flex items-start justify-between gap-4"
+              >
+                <div className="flex items-start gap-3">
+                  <span className="mt-0.5 h-5 w-5 shrink-0 rounded-full bg-emerald-600 text-white flex items-center justify-center text-xs font-bold">
+                    ✓
+                  </span>
+                  <div className="text-sm">
+                    <p className="font-semibold text-emerald-900">
+                      {feedback.trackTitle
+                        ? `Indexed "${feedback.trackTitle}"`
+                        : "Track indexed successfully"}
+                    </p>
+                    <p className="mt-0.5 text-xs text-emerald-800">
+                      {feedback.message}
+                    </p>
+                  </div>
+                </div>
+
+                <Link
+                  href="/"
+                  className="shrink-0 text-xs font-semibold text-emerald-900 underline underline-offset-4 hover:text-emerald-700"
+                >
+                  Search library →
+                </Link>
+              </div>
+            )}
+
+            {feedback.status === "error" && (
+              <div
+                id="upload-feedback"
+                role="alert"
+                aria-live="assertive"
+                className="rounded-xl border border-red-200 bg-red-50/80 p-4 text-red-950 flex items-start justify-between gap-3"
+              >
+                <div className="flex items-start gap-3">
+                  <span className="mt-0.5 h-5 w-5 shrink-0 rounded-full bg-red-600 text-white flex items-center justify-center text-xs font-bold">
+                    !
+                  </span>
+                  <div className="text-sm">
+                    <p className="font-semibold text-red-900">
+                      Could not process track
+                    </p>
+                    <p className="mt-0.5 text-xs text-red-800">
+                      {feedback.message}
+                    </p>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={resetFeedbackIfActive}
+                  className="text-xs font-medium text-red-800 hover:text-red-950 cursor-pointer"
+                >
+                  Dismiss
+                </button>
+              </div>
+            )}
+
             <div className="pt-4 border-t border-neutral-100 flex flex-wrap items-center justify-between gap-2 text-xs text-neutral-500">
               <span>Supports standard watch, Shorts, and youtu.be links</span>
               <div className="flex items-center gap-1.5 font-mono text-[11px]">
@@ -183,7 +326,9 @@ const UploadPage = () => {
               className={`rounded-xl border p-4 transition-colors ${
                 isLoading
                   ? "bg-white border-neutral-300"
-                  : "bg-white/60 border-neutral-200/70"
+                  : feedback.status === "success"
+                    ? "bg-emerald-50/40 border-emerald-200/80"
+                    : "bg-white/60 border-neutral-200/70"
               }`}
             >
               <span className="text-[11px] font-mono font-semibold text-neutral-400">
@@ -203,10 +348,18 @@ const UploadPage = () => {
         <span className="inline-flex items-center gap-2 font-mono text-neutral-600">
           <span
             className={`h-2 w-2 rounded-full ${
-              isLoading ? "bg-amber-500 animate-pulse" : "bg-emerald-500"
+              feedback.status === "loading"
+                ? "bg-amber-500 animate-pulse"
+                : feedback.status === "error"
+                  ? "bg-red-500"
+                  : "bg-emerald-500"
             }`}
           />
-          {isLoading ? "PROCESSING" : "READY"}
+          {feedback.status === "loading"
+            ? "PROCESSING"
+            : feedback.status === "error"
+              ? "ERROR"
+              : "READY"}
         </span>
       </footer>
     </main>
